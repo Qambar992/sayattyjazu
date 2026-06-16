@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сауатты жазу көмекшісі / Помощник по грамотности</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-active { border-bottom: 2px solid #3b82f6; color: #3b82f6; font-weight: 600; }
+        .tab-inactive { color: #6b7280; }
+        /* Markdown styles */
+        .prose h3 { font-size: 1.25rem; font-weight: 600; margin-top: 1rem; margin-bottom: 0.5rem; color: #1e293b; }
+        .prose p { margin-bottom: 0.75rem; color: #334155; line-height: 1.6; }
+        .prose ul, .prose ol { margin-left: 1.5rem; margin-bottom: 1rem; list-style-type: disc; }
+        .prose li { margin-bottom: 0.25rem; }
+        .prose strong { font-weight: 600; color: #0f172a; }
+        .prose blockquote { border-left: 4px solid #cbd5e1; padding-left: 1rem; color: #475569; font-style: italic; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen p-4 sm:p-8 flex flex-col items-center">
+
+    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        
+        <!-- Header & Language Switcher -->
+        <div class="bg-white border-b border-slate-100 p-4 sm:p-6 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-bold text-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                </div>
+                <h1 id="app-title" class="text-xl sm:text-2xl font-bold text-slate-800">Сауатты Жазу</h1>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <div class="flex bg-slate-100 rounded-lg p-1">
+                    <button id="lang-kz" class="px-3 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-slate-800" onclick="switchLanguage('kz')">ҚАЗ</button>
+                    <button id="lang-ru" class="px-3 py-1.5 text-sm font-medium rounded-md text-slate-500 hover:text-slate-800" onclick="switchLanguage('ru')">РУС</button>
+                </div>
+                
+                <!-- Settings Button (Gear icon) -->
+                <button onclick="toggleSettingsModal(true)" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors" title="Баптаулар / Настройки">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex border-b border-slate-200 px-4 sm:px-6 mt-2">
+            <button id="tab-check" class="pb-3 pt-2 px-2 sm:px-4 mr-4 sm:mr-8 tab-active transition-colors flex items-center" onclick="switchTab('check')">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span id="tab-check-text">Мәтінді тексеру</span>
+            </button>
+            <button id="tab-ask" class="pb-3 pt-2 px-2 sm:px-4 tab-inactive transition-colors flex items-center" onclick="switchTab('ask')">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span id="tab-ask-text">Сұрақ қою</span>
+            </button>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="p-4 sm:p-6 space-y-4">
+            
+            <div class="relative">
+                <textarea id="user-input" class="w-full h-40 sm:h-48 p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none transition-all text-slate-700 placeholder-slate-400" placeholder="Тексеретін мәтінді осында жазыңыз немесе фото/Word файлын жүктеңіз..."></textarea>
+                
+                <!-- File Upload UI -->
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <label class="cursor-pointer bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 py-2 px-4 rounded-lg flex items-center transition-colors shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                        </svg>
+                        <span id="upload-btn-text" class="ml-2 text-sm font-medium">Фото / Word жүктеу</span>
+                        <input type="file" id="file-upload" class="hidden" accept="image/jpeg, image/png, image/webp, .docx" onchange="handleFileUpload(event)">
+                    </label>
+                    <div id="file-preview" class="text-sm text-slate-600 hidden flex items-center bg-blue-50 py-1.5 px-3 rounded-md border border-blue-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span id="file-name" class="mr-2 font-medium truncate max-w-[150px] sm:max-w-[200px]"></span>
+                        <button onclick="clearFile()" class="text-red-500 hover:text-red-700 ml-1 p-0.5 rounded-full hover:bg-red-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="submit-btn" onclick="processText()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 sm:py-4 px-6 rounded-xl transition-colors flex justify-center items-center shadow-sm">
+                <span id="submit-btn-text">Тексеру</span>
+                <svg id="loading-spinner" class="animate-spin ml-2 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </button>
+
+            <!-- Result Area -->
+            <div id="result-container" class="hidden mt-6 space-y-4">
+                
+                <!-- Highlighted Text Area -->
+                <div id="highlighted-text-container" class="hidden space-y-2">
+                    <h3 id="highlighted-title" class="font-semibold text-slate-700">Қатесі көрсетілген нұсқа:</h3>
+                    <div id="highlighted-text" class="p-4 bg-white border border-red-200 rounded-xl text-slate-800 leading-relaxed prose prose-sm sm:prose-base"></div>
+                </div>
+
+                <!-- Corrected Text Area -->
+                <div id="corrected-text-container" class="hidden space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h3 id="corrected-title" class="font-semibold text-slate-700">Дұрыс нұсқасы:</h3>
+                        <button onclick="copyCorrected()" class="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span id="copy-corrected-text">Көшіру</span>
+                        </button>
+                    </div>
+                    <textarea id="corrected-text" class="w-full h-32 sm:h-40 p-4 bg-green-50 border border-green-200 rounded-xl outline-none resize-none text-slate-800" readonly></textarea>
+                </div>
+
+                <!-- Explanation / Ask Area -->
+                <div id="explanation-container" class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h3 id="result-title" class="font-semibold text-slate-700">Нәтиже:</h3>
+                        <button onclick="copyResult()" class="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span id="copy-btn-text">Көшіру</span>
+                        </button>
+                    </div>
+                    <div id="result-content" class="p-5 bg-blue-50 border border-blue-100 rounded-xl prose prose-sm sm:prose-base max-w-none text-slate-800">
+                        <!-- Markdown content goes here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div id="error-message" class="hidden mt-4 p-4 bg-red-50 text-red-600 border border-red-200 rounded-xl text-sm">
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Settings Modal (API Key Setup) -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <h3 id="settings-modal-title" class="text-lg font-bold text-slate-800 mb-2">API кілтті баптау</h3>
+            <p id="settings-modal-desc" class="text-sm text-slate-500 mb-4">Жүйе жұмыс істеуі үшін Gemini API кілтін енгізіңіз. Бұл кілт тек сіздің браузеріңізде (қауіпсіз түрде) сақталады және сыртқа кетпейді.</p>
+            <input type="password" id="api-key-input" class="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-700 placeholder-slate-400 mb-4" placeholder="Gemini API Key (AIzaSy...)">
+            <div class="flex justify-end space-x-3">
+                <button onclick="toggleSettingsModal(false)" class="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 transition-colors text-sm font-medium">Жабу</button>
+                <button onclick="saveApiKey()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors text-sm font-medium">Сақтау</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // System variables
+        const injectedApiKey = ""; // Injected dynamically only in specific preview environments
+        
+        // State
+        let currentLang = 'kz';
+        let currentMode = 'check'; 
+        let isProcessing = false;
+        let lastResultText = "";
+        let uploadedBase64 = null;
+        let uploadedMimeType = null;
+
+        // UI Dictionary
+        const dict = {
+            kz: {
+                title: "Сауатты Жазу",
+                tabCheck: "Мәтінді тексеру",
+                tabAsk: "Сұрақ қою",
+                placeholderCheck: "Тексеретін мәтінді осында жазыңыз немесе фото/Word файлын жүктеңіз...",
+                placeholderAsk: "Грамматика, орфография немесе тыныс белгілері туралы сұрағыңызды жазыңыз...",
+                btnCheck: "Тексеру",
+                btnAsk: "Сұрау",
+                btnLoading: "Күте тұрыңыз...",
+                resultTitle: "Нәтиже:",
+                correctedTitle: "Дұрыс нұсқасы:",
+                explanationTitle: "Түсініктеме:",
+                highlightedTitle: "Қатесі көрсетілген нұсқа:",
+                uploadBtn: "Фото / Word жүктеу",
+                copyBtn: "Көшіру",
+                copiedBtn: "Көшірілді!",
+                errorEmpty: "Алдымен мәтінді енгізіңіз немесе файл жүктеңіз!",
+                errorNetwork: "Қате пайда болды. API кілтін тексеріңіз немесе қайта көріңіз.",
+                settingsTitle: "API кілтті баптау",
+                settingsDesc: "Жүйе жұмыс істеуі үшін Gemini API кілтін енгізіңіз. Бұл кілт тек сіздің браузеріңізде (қауіпсіз түрде) сақталады және сыртқа кетпейді.",
+                errorNoKey: "API кілті табылмады! Оны оң жақ жоғарыдағы баптаулар (тісті дөңгелек ⚙️) батырмасы арқылы енгізіңіз."
+            },
+            ru: {
+                title: "Грамотное Письмо",
+                tabCheck: "Проверка текста",
+                tabAsk: "Задать вопрос",
+                placeholderCheck: "Введите текст для проверки или загрузите фото/Word файл...",
+                placeholderAsk: "Задайте ваш вопрос по грамматике, орфографии или пунктуации...",
+                btnCheck: "Проверить",
+                btnAsk: "Спросить",
+                btnLoading: "Подождите...",
+                resultTitle: "Результат:",
+                correctedTitle: "Правильный вариант:",
+                explanationTitle: "Объяснение:",
+                highlightedTitle: "Вариант с ошибками:",
+                uploadBtn: "Загрузить Фото/Word",
+                copyBtn: "Копировать",
+                copiedBtn: "Скопировано!",
+                errorEmpty: "Сначала введите текст или загрузите файл!",
+                errorNetwork: "Произошла ошибка. Проверьте API ключ или попробуйте снова.",
+                settingsTitle: "Настройка API ключа",
+                settingsDesc: "Для работы системы введите ваш личный Gemini API ключ. Он будет безопасно сохранен в вашем браузере.",
+                errorNoKey: "API ключ не найден! Пожалуйста, введите его через настройки (шестеренка ⚙️) в правом верхнем углу."
+            }
+        };
+
+        // Determine current API key (prioritizes injected environment, then local storage)
+        function getActiveApiKey() {
+            return injectedApiKey || localStorage.getItem('gemini_api_key') || "";
+        }
+
+        // Initialize UI
+        function updateUI() {
+            document.getElementById('app-title').innerText = dict[currentLang].title;
+            document.getElementById('tab-check-text').innerText = dict[currentLang].tabCheck;
+            document.getElementById('tab-ask-text').innerText = dict[currentLang].tabAsk;
+            document.getElementById('result-title').innerText = currentMode === 'check' ? dict[currentLang].explanationTitle : dict[currentLang].resultTitle;
+            document.getElementById('corrected-title').innerText = dict[currentLang].correctedTitle;
+            if(document.getElementById('highlighted-title')) document.getElementById('highlighted-title').innerText = dict[currentLang].highlightedTitle;
+            document.getElementById('upload-btn-text').innerText = dict[currentLang].uploadBtn;
+            document.getElementById('copy-btn-text').innerText = dict[currentLang].copyBtn;
+            document.getElementById('copy-corrected-text').innerText = dict[currentLang].copyBtn;
+            
+            // Settings Modal Translation
+            document.getElementById('settings-modal-title').innerText = dict[currentLang].settingsTitle;
+            document.getElementById('settings-modal-desc').innerText = dict[currentLang].settingsDesc;
+
+            const inputEl = document.getElementById('user-input');
+            const btnText = document.getElementById('submit-btn-text');
+            
+            if (currentMode === 'check') {
+                inputEl.placeholder = dict[currentLang].placeholderCheck;
+                btnText.innerText = dict[currentLang].btnCheck;
+            } else {
+                inputEl.placeholder = dict[currentLang].placeholderAsk;
+                btnText.innerText = dict[currentLang].btnAsk;
+            }
+
+            const langKzBtn = document.getElementById('lang-kz');
+            const langRuBtn = document.getElementById('lang-ru');
+            
+            if (currentLang === 'kz') {
+                langKzBtn.className = "px-3 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-slate-800 transition-all";
+                langRuBtn.className = "px-3 py-1.5 text-sm font-medium rounded-md text-slate-500 hover:text-slate-800 transition-all bg-transparent";
+            } else {
+                langRuBtn.className = "px-3 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-slate-800 transition-all";
+                langKzBtn.className = "px-3 py-1.5 text-sm font-medium rounded-md text-slate-500 hover:text-slate-800 transition-all bg-transparent";
+            }
+        }
+
+        // Settings Modal Handlers
+        function toggleSettingsModal(show) {
+            const modal = document.getElementById('settings-modal');
+            const keyInput = document.getElementById('api-key-input');
+            
+            if (show) {
+                keyInput.value = localStorage.getItem('gemini_api_key') || "";
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('api-key-input').value.trim();
+            if (key) {
+                localStorage.setItem('gemini_api_key', key);
+            } else {
+                localStorage.removeItem('gemini_api_key');
+            }
+            toggleSettingsModal(false);
+            
+            // Clear previous error if API key is set
+            document.getElementById('error-message').classList.add('hidden');
+        }
+
+        function switchLanguage(lang) {
+            currentLang = lang;
+            updateUI();
+        }
+
+        function switchTab(mode) {
+            currentMode = mode;
+            const tabCheck = document.getElementById('tab-check');
+            const tabAsk = document.getElementById('tab-ask');
+            
+            if (mode === 'check') {
+                tabCheck.className = "pb-3 pt-2 px-2 sm:px-4 mr-4 sm:mr-8 tab-active transition-colors flex items-center";
+                tabAsk.className = "pb-3 pt-2 px-2 sm:px-4 tab-inactive hover:text-slate-800 transition-colors flex items-center";
+                document.querySelector('.mt-3.flex').style.display = 'flex'; 
+            } else {
+                tabAsk.className = "pb-3 pt-2 px-2 sm:px-4 tab-active transition-colors flex items-center";
+                tabCheck.className = "pb-3 pt-2 px-2 sm:px-4 mr-4 sm:mr-8 tab-inactive hover:text-slate-800 transition-colors flex items-center";
+                document.querySelector('.mt-3.flex').style.display = 'none'; 
+            }
+            
+            document.getElementById('result-container').classList.add('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+            updateUI();
+        }
+
+        // File Upload Handling
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (file.name.endsWith('.docx')) {
+                // Parse Word Doc
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    mammoth.extractRawText({arrayBuffer: e.target.result})
+                        .then(function(result) {
+                            const currentText = document.getElementById('user-input').value;
+                            document.getElementById('user-input').value = currentText + (currentText ? '\n\n' : '') + result.value;
+                            event.target.value = ''; 
+                        })
+                        .catch(function(err) {
+                            console.error("Word parse error:", err);
+                            const errorEl = document.getElementById('error-message');
+                            errorEl.innerText = "Word файлын оқу мүмкін болмады.";
+                            errorEl.classList.remove('hidden');
+                        });
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (file.type.startsWith('image/')) {
+                // Parse Image
+                document.getElementById('file-preview').classList.remove('hidden');
+                document.getElementById('file-name').innerText = file.name;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedBase64 = e.target.result.split(',')[1];
+                    uploadedMimeType = file.type;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearFile() {
+            uploadedBase64 = null;
+            uploadedMimeType = null;
+            document.getElementById('file-upload').value = '';
+            document.getElementById('file-preview').classList.add('hidden');
+        }
+
+        // API Call with retry
+        async function fetchWithRetry(url, options, retries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+                    return await response.json();
+                } catch (error) {
+                    if (i === retries - 1) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delays[i]));
+                }
+            }
+        }
+
+        async function processText() {
+            if (isProcessing) return;
+            
+            const inputText = document.getElementById('user-input').value.trim();
+            const errorEl = document.getElementById('error-message');
+            const resultContainer = document.getElementById('result-container');
+            const resultContent = document.getElementById('result-content');
+            
+            errorEl.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            
+            // Check API Key
+            const activeKey = getActiveApiKey();
+            if (!activeKey) {
+                errorEl.innerText = dict[currentLang].errorNoKey;
+                errorEl.classList.remove('hidden');
+                toggleSettingsModal(true);
+                return;
+            }
+            
+            if (!inputText && !uploadedBase64) {
+                errorEl.innerText = dict[currentLang].errorEmpty;
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            setLoadingState(true);
+
+            let systemPrompt = "";
+            let responseMimeType = "text/plain";
+            
+            if (currentLang === 'kz') {
+                if (currentMode === 'check') {
+                    systemPrompt = `Сен қазақ тілінің кәсіби лингвисті және редакторысың. Егер саған сурет берілсе, алдымен суреттегі мәтінді оқы. Сосын берілген мәтіндегі барлық грамматикалық, орфографиялық және пунктуациялық қателерді түзеп бер. Міндетті түрде тек қана JSON форматында жауап бер.
+JSON құрылымы:
+{
+  "correctedText": "Түзетілген, қатесіз мәтін",
+  "highlightedText": "Бастапқы мәтіндегі қателерді қызылмен сызып, дұрысын жасылмен көрсетілген нұсқа. Міндетті түрде мынадай HTML тегтерін қолдан: қате сөзді <u class='decoration-red-500 decoration-2 text-red-600 font-medium'>қате сөз</u> деп, ал дұрысын <span class='text-green-600 font-semibold'>дұрыс сөз</span> деп белгіле.",
+  "explanation": "Қандай қателер түзелгені туралы маркерленген тізіммен түсініктеме (Markdown форматында)"
+}`;
+                    responseMimeType = "application/json";
+                } else {
+                    systemPrompt = "Сен қазақ тілінің кәсіби лингвистісің. Пайдаланушының қазақ тілі грамматикасына, орфографиясына немесе пунктуациясына қатысты сұрағына ресми академиялық ережелер мен стандарттарға сәйкес өте нақты, түсінікті, әрі сауатты жауап бер. Мысалдар келтіруді ұмытпа.";
+                }
+            } else {
+                if (currentMode === 'check') {
+                    systemPrompt = `Ты профессиональный лингвист и редактор русского языка. Если дано изображение, сначала прочитай текст с него. Затем исправь все ошибки в тексте. Обязательно отвечай только в формате JSON.
+Структура JSON:
+{
+  "correctedText": "Идеальный текст без ошибок",
+  "highlightedText": "Оригинальный текст, где ошибки подчеркнуты красным, а правильный вариант зеленым. Обязательно используй HTML теги: ошибку выделяй как <u class='decoration-red-500 decoration-2 text-red-600 font-medium'>ошибка</u>, а правильный вариант <span class='text-green-600 font-semibold'>правильно</span>.",
+  "explanation": "Краткое объяснение исправленных ошибок списком (в формате Markdown)"
+}`;
+                    responseMimeType = "application/json";
+                } else {
+                    systemPrompt = "Ты профессиональный лингвист русского языка. Дай точный, понятный и грамотный ответ на вопрос пользователя о грамматике, орфографии или пунктуации русского языка, опираясь на официальные правила. Обязательно приведи примеры.";
+                }
+            }
+
+            try {
+                // Using active key
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${activeKey}`;
+                
+                const parts = [];
+                if (inputText) {
+                    parts.push({ text: inputText });
+                }
+                if (uploadedBase64 && uploadedMimeType) {
+                    parts.push({
+                        inlineData: {
+                            mimeType: uploadedMimeType,
+                            data: uploadedBase64
+                        }
+                    });
+                }
+
+                const payload = {
+                    contents: [{ parts: parts }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                if (responseMimeType === "application/json") {
+                    payload.generationConfig = { responseMimeType: "application/json" };
+                }
+
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+                    const rawText = data.candidates[0].content.parts[0].text;
+                    
+                    if (currentMode === 'check') {
+                        try {
+                            const parsed = JSON.parse(rawText);
+                            
+                            // 1. Highlighted Text Area
+                            document.getElementById('highlighted-text').innerHTML = parsed.highlightedText || "";
+                            document.getElementById('highlighted-text-container').classList.remove('hidden');
+
+                            // 2. Corrected Text Area
+                            document.getElementById('corrected-text').value = parsed.correctedText;
+                            document.getElementById('corrected-text-container').classList.remove('hidden');
+                            
+                            // 3. Explanation Area
+                            lastResultText = parsed.explanation;
+                            resultContent.innerHTML = marked.parse(parsed.explanation);
+                            
+                        } catch (e) {
+                            console.error("JSON parse error", e);
+                            throw new Error("Failed to parse JSON response");
+                        }
+                    } else {
+                        lastResultText = rawText;
+                        resultContent.innerHTML = marked.parse(rawText);
+                        document.getElementById('highlighted-text-container').classList.add('hidden');
+                        document.getElementById('corrected-text-container').classList.add('hidden');
+                    }
+                    
+                    resultContainer.classList.remove('hidden');
+                } else {
+                    throw new Error("Invalid response format");
+                }
+
+            } catch (error) {
+                console.error("API Error:", error);
+                errorEl.innerText = dict[currentLang].errorNetwork;
+                errorEl.classList.remove('hidden');
+            } finally {
+                setLoadingState(false);
+            }
+        }
+
+        function setLoadingState(isLoading) {
+            isProcessing = isLoading;
+            const btnText = document.getElementById('submit-btn-text');
+            const spinner = document.getElementById('loading-spinner');
+            const btn = document.getElementById('submit-btn');
+            const inputEl = document.getElementById('user-input');
+            const uploadBtn = document.getElementById('file-upload');
+
+            if (isLoading) {
+                btnText.innerText = dict[currentLang].btnLoading;
+                spinner.classList.remove('hidden');
+                btn.classList.add('opacity-80', 'cursor-not-allowed');
+                inputEl.disabled = true;
+                uploadBtn.disabled = true;
+            } else {
+                btnText.innerText = currentMode === 'check' ? dict[currentLang].btnCheck : dict[currentLang].btnAsk;
+                spinner.classList.add('hidden');
+                btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                inputEl.disabled = false;
+                uploadBtn.disabled = false;
+            }
+        }
+
+        function copyResult() {
+            if (!lastResultText) return;
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = lastResultText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            
+            try {
+                document.execCommand('copy');
+                const copyTextEl = document.getElementById('copy-btn-text');
+                copyTextEl.innerText = dict[currentLang].copiedBtn;
+                setTimeout(() => {
+                    copyTextEl.innerText = dict[currentLang].copyBtn;
+                }, 2000);
+            } catch (err) {
+                console.error('Copy failed', err);
+            }
+            
+            document.body.removeChild(tempTextArea);
+        }
+
+        function copyCorrected() {
+            const correctedText = document.getElementById('corrected-text').value;
+            if (!correctedText) return;
+            
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = correctedText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            
+            try {
+                document.execCommand('copy');
+                const copyTextEl = document.getElementById('copy-corrected-text');
+                copyTextEl.innerText = dict[currentLang].copiedBtn;
+                setTimeout(() => {
+                    copyTextEl.innerText = dict[currentLang].copyBtn;
+                }, 2000);
+            } catch (err) {
+                console.error('Copy failed', err);
+            }
+            
+            document.body.removeChild(tempTextArea);
+        }
+
+        document.getElementById('user-input').addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                processText();
+            }
+        });
+
+        // First initial UI setup
+        updateUI();
+
+    </script>
+</body>
+</html>
